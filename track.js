@@ -82,12 +82,13 @@
     } catch (e) { /* tracking must never break the page */ }
   }
 
-  send(false);
-
-  // keep the "online now" count fresh while the tab is actually visible
-  var timer = setInterval(function () {
-    if (document.visibilityState === 'visible') send(true);
-  }, HEARTBEAT_MS);
-
-  window.addEventListener('pagehide', function () { clearInterval(timer); });
+  // Pages the browser pre-loads in the background (hover prerender) only
+  // count once someone actually opens them. No repeating heartbeat: it kept
+  // the database awake around the clock; the dashboard's 5-minute
+  // "online now" window is fed by pageviews alone.
+  if (document.prerendering) {
+    document.addEventListener('prerenderingchange', function () { send(false); }, { once: true });
+  } else {
+    send(false);
+  }
 })();
