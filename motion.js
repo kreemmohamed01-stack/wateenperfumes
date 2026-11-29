@@ -186,19 +186,51 @@
       }
     }
 
-    /* ── brand marquee reacts to scroll speed ── */
+    /* ── brand marquee: smooth inertial loop, draggable, clickable ── */
     var mq = document.querySelector('[data-m="marquee"]');
     if (mq) {
-      var loop = gsap.to(mq, { xPercent: -50, ease: 'none', duration: 38, repeat: -1 });
       mq.classList.add('is-gsap');
-      ST.create({
-        onUpdate: function (self) {
-          var v = self.getVelocity() / 260;
-          var dir = self.direction;
-          gsap.to(loop, { timeScale: dir * Math.max(1, Math.min(6, Math.abs(v))), duration: 0.25, overwrite: true });
-          gsap.to(loop, { timeScale: dir, duration: 1.2, delay: 0.25 });
-        }
+      var vp = mq.parentNode, x = 0, vel = 0, boost = 0, dir = -1, hover = false, drag = null, moved = 0, last = performance.now();
+      var BASE = 42; // px per second
+      var half = function () { return mq.scrollWidth / 2 || 1; };
+      ST.create({ onUpdate: function (self) {
+        dir = self.direction > 0 ? -1 : 1;
+        boost = Math.min(900, Math.abs(self.getVelocity()) * 0.35);
+      } });
+      vp.addEventListener('pointerenter', function () { hover = true; });
+      vp.addEventListener('pointerleave', function () { hover = false; });
+      vp.addEventListener('pointerdown', function (e) {
+        drag = { x: e.clientX, t: performance.now(), px: e.clientX }; moved = 0; vel = 0;
+        vp.classList.add('is-drag');
       });
+      window.addEventListener('pointermove', function (e) {
+        if (!drag) return;
+        var dx = e.clientX - drag.px, now = performance.now();
+        x += dx; moved += Math.abs(dx);
+        vel = dx / Math.max(1, now - drag.t) * 1000;
+        drag.px = e.clientX; drag.t = now;
+        if (moved > 6) vp.setPointerCapture && e.pointerId !== undefined && vp.hasPointerCapture && !vp.hasPointerCapture(e.pointerId) && vp.setPointerCapture(e.pointerId);
+      });
+      var end = function () { if (!drag) return; drag = null; vp.classList.remove('is-drag'); if (vel) dir = vel < 0 ? -1 : 1; };
+      window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+      vp.addEventListener('click', function (e) { if (moved > 6) { e.preventDefault(); e.stopPropagation(); } }, true);
+      mq.querySelectorAll('img').forEach(function (im) { im.draggable = false; });
+      mq.querySelectorAll('a').forEach(function (a) { a.addEventListener('dragstart', function (e) { e.preventDefault(); }); });
+      var cur = BASE * dir;
+      (function tick(now) {
+        var dt = Math.min(0.05, (now - last) / 1000); last = now;
+        if (!drag) {
+          var target = dir * (hover ? BASE * 0.25 : BASE + boost);
+          if (Math.abs(vel) > 1) { cur = vel; vel *= Math.pow(0.04, dt); }
+          else { vel = 0; cur += (target - cur) * (1 - Math.pow(0.02, dt)); }
+          boost *= Math.pow(0.08, dt);
+          x += cur * dt;
+        }
+        var h = half();
+        x = ((x % h) - h) % h;
+        mq.style.transform = 'translate3d(' + x.toFixed(2) + 'px,0,0)';
+        requestAnimationFrame(tick);
+      })(last);
     }
 
     /* ── magnetic buttons + soft cursor (mouse only) ── */

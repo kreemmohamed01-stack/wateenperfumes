@@ -350,3 +350,13 @@ html body .bx .bx__track .card .add:hover{ background:#fff !important; color:var
   html body .bx .bx__track .card::before{ top:14px; left:14px; font-size:18px; }
   html body .bx .bx__track .card__media{ aspect-ratio:1/1 !important; margin:12px 0 10px; }
 }
+
+/* ════════ BRAND MARQUEE v2 — bigger logos, draggable ════════ */
+.bmq{ padding:46px 0 40px !important; }
+.bmq__viewport{ cursor:grab; touch-action:pan-y; user-select:none; -webkit-user-select:none; }
+.bmq__viewport.is-drag{ cursor:grabbing; }
+.bmq__track{ will-change:transform; }
+.bmq__item{ width:250px !important; height:100px !important; padding:0 34px !important; -webkit-user-drag:none; }
+.bmq__item img{ max-height:80px !important; pointer-events:none; opacity:.8; transition:filter .5s, opacity .5s, transform .7s var(--m-ease) !important; }
+.bmq__item:hover img{ transform:scale(1.12) !important; }
+@media (max-width:700px){ .bmq{ padding:30px 0 26px !important; } .bmq__item{ width:170px !important; height:74px !important; padding:0 20px !important; } .bmq__item img{ max-height:58px !important; } }
