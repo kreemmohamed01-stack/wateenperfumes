@@ -316,3 +316,37 @@ html body .bx .bx__track .card:hover .card__media img{ transform:scale(1.08) rot
 html body .bx .bx__track .card__media{ height:auto !important; aspect-ratio:1/1 !important; }
 @media (max-width:900px){ html body .bx .bx__track .card__media{ aspect-ratio:4/5 !important; } }
 html body .bx .bx__track .card__media{ flex:0 0 auto !important; }
+
+/* ════════ BEST SELLERS v2 — white gallery, editorial cards ════════ */
+html body .bx{ background:#fff !important; }
+html body .bx .bx__track{ gap:0 !important; }
+html body .bx .bx__track .card{ background:#fff !important; border:0 !important; border-right:1px solid #ece8e2 !important;
+  padding:22px 22px 26px !important; box-shadow:none !important; text-align:center; transition:background-color .5s; }
+html body .bx .bx__track .card:first-child{ border-left:1px solid #ece8e2 !important; }
+html body .bx .bx__track .card::before{ top:20px; left:22px; font:italic 400 22px/1 'Cormorant Garamond',serif; letter-spacing:.02em; color:#b8b0a6; transition:color .4s; }
+html body .bx .bx__track .card:hover{ background:#fbfaf8 !important; }
+html body .bx .bx__track .card:hover::before{ color:var(--m-ink); }
+html body .bx .bx__track .card__media{ background:#fff !important; margin:18px 0 16px; position:relative; }
+html body .bx .bx__track .card__media::after{ content:''; position:absolute; left:18%; right:18%; bottom:6%; height:14px; border-radius:50%;
+  background:radial-gradient(closest-side, rgba(20,17,14,.16), transparent); transition:transform .9s var(--m-ease), opacity .9s; pointer-events:none; }
+html body .bx .bx__track .card__media img{ object-fit:contain !important; padding:8%; position:relative; z-index:1; }
+html body .bx .bx__track .card:hover .card__media img{ transform:translateY(-10px) scale(1.05) !important; }
+html body .bx .bx__track .card:hover .card__media::after{ transform:scaleX(.8); opacity:.6; }
+html body .bx .bx__track .card__brand{ font:500 10.5px/1 'Jost',sans-serif; letter-spacing:.32em; color:#9a9086; margin:0 0 8px; }
+html body .bx .bx__track .card__name{ font:400 clamp(19px,1.5vw,23px)/1.2 'Cormorant Garamond',serif; margin:0 0 6px; min-height:2.4em; }
+html body .bx .bx__track .card__type{ font-size:11px; letter-spacing:.14em; color:#9a9086; margin:0 0 12px; }
+html body .bx .bx__track .card__price{ justify-content:center; font:500 13px/1 'Jost',sans-serif; letter-spacing:.12em; margin:0 0 16px; }
+html body .bx .bx__track .card__buy{ justify-content:center; }
+html body .bx .bx__track .card .add{ background:var(--m-ink) !important; color:#fff !important; border-radius:0 !important; border:1px solid var(--m-ink) !important; }
+html body .bx .bx__track .card .add:hover{ background:#fff !important; color:var(--m-ink) !important; }
+@media (min-width:901px){
+  html body .bx .bx__track .card{ width:clamp(250px,20vw,310px) !important; }
+  html body .bx .bx__track .card__buy{ opacity:0; transform:translateY(8px); transition:opacity .45s, transform .45s var(--m-ease); }
+  html body .bx .bx__track .card:hover .card__buy, html body .bx .bx__track .card:focus-within .card__buy{ opacity:1; transform:none; }
+}
+@media (max-width:900px){
+  html body .bx .bx__track{ gap:0 !important; }
+  html body .bx .bx__track .card{ width:62vw !important; padding:16px 14px 18px !important; }
+  html body .bx .bx__track .card::before{ top:14px; left:14px; font-size:18px; }
+  html body .bx .bx__track .card__media{ aspect-ratio:1/1 !important; margin:12px 0 10px; }
+}
