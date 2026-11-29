@@ -629,7 +629,7 @@ window.__bootPromise = (function () {
     return String(str || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   }
 
-  var slug = getParam('id');
+  var slug = getParam('id') || getParam('brand');
   if (slug && ALIASES[slug]) slug = ALIASES[slug];
   var brand = slug ? BRANDS[slug] : null;
   var hasLogo = !!brand;
