@@ -1361,3 +1361,9 @@ body.co-page .drawer{ display:none !important; }
 .coPlace{ border-radius:0 !important; box-shadow:none !important; transition:background-color .28s cubic-bezier(.4,0,.2,1), transform .12s ease !important; }
 .coPlace:hover{ background:#3b352f !important; transform:none !important; box-shadow:none !important; }
 .coPlace:active{ transform:scale(.97) !important; }
+
+/* stock notice — shown above the items when the cart had to be adjusted */
+.coStockNotice{ margin:0 0 16px; padding:14px 16px; background:#fbeeec; border:1px solid #e7c3be; color:#8a2a22;
+  font-size:13.5px; line-height:1.55; }
+.coStockNotice p{ margin:0; }
+.coStockNotice p + p{ margin-top:6px; }

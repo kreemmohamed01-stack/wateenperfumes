@@ -4105,3 +4105,17 @@ html body .annx__btn{ border-radius:0; background:#14110e; color:#fff; border:1p
   transition:background-color .28s cubic-bezier(.4,0,.2,1), color .28s cubic-bezier(.4,0,.2,1), transform .12s ease; }
 html body .annx__btn:hover{ background:transparent; color:#14110e; }
 html body .annx__btn:active{ transform:scale(.97); }
+
+/* ════════ stock guard: notice toast + sold-out cards ════════ */
+.wmToast{ position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom)); z-index:10050;
+  max-width:min(92vw,460px); padding:14px 18px; background:#14110e; color:#fff;
+  font:500 13.5px/1.5 'Jost','Cairo',system-ui,sans-serif; letter-spacing:.02em; text-align:center;
+  box-shadow:0 18px 40px -18px rgba(0,0,0,.55); opacity:0; pointer-events:none;
+  transform:translate(-50%,14px); transition:opacity .3s ease, transform .35s cubic-bezier(.2,.8,.2,1); }
+.wmToast.is-on{ opacity:1; transform:translate(-50%,0); }
+body.product-page .wmToast{ bottom:calc(88px + env(safe-area-inset-bottom)); }
+html body .card.is-soldout .card__media img{ opacity:.45; filter:grayscale(.6); }
+html body .card__badge--out{ position:absolute; top:10px; left:10px; z-index:3; padding:5px 10px;
+  background:#14110e; color:#fff; font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; }
+html body .add.is-soldout, html body .add:disabled{ background:#e9e6e2 !important; border-color:#e9e6e2 !important; color:#8a837c !important; cursor:not-allowed; }
+html body .add.is-soldout .add__label, html body .add:disabled .add__label{ color:#8a837c !important; }

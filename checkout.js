@@ -55,6 +55,47 @@
 
   var promo = null;   // the applied discount, once a valid code is entered
 
+  /* ---------- stock: nothing out of stock reaches the order ---------- */
+  function stockLeft(p) {
+    if (!p || p.stock === undefined || p.stock === null) return Infinity;
+    return Math.max(0, Number(p.stock) || 0);
+  }
+  function coAr() { return window.LANG === 'ar'; }
+  function showStockNotice(notes) {
+    var box = $('coStockNotice');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'coStockNotice'; box.className = 'coStockNotice'; box.setAttribute('role', 'alert');
+      var items = $('coItems');
+      if (items && items.parentNode) items.parentNode.insertBefore(box, items);
+      else return;
+    }
+    box.innerHTML = notes.map(function (n) { return '<p>' + n + '</p>'; }).join('');
+    box.hidden = !notes.length;
+    if (notes.length && box.scrollIntoView) box.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+  function reconcileCart() {
+    var notes = [];
+    cart = cart.filter(function (line) {
+      var p = findProduct(line.id);
+      if (!p) return true;
+      var left = stockLeft(p), n = pName(p);
+      if (left <= 0) {
+        notes.push(coAr() ? ('«' + n + '» نفد من المخزون واتشال من طلبك.') : ('"' + n + '" is now out of stock and was removed from your order.'));
+        return false;
+      }
+      if (line.qty > left) {
+        line.qty = left;
+        notes.push(coAr() ? ('متبقي ' + left + ' فقط من «' + n + '» — الكمية اتعدلت.') : ('Only ' + left + ' left of "' + n + '" — your quantity was updated.'));
+      }
+      return true;
+    });
+    if (notes.length) saveCart();
+    return notes;
+  }
+  var startNotes = reconcileCart();
+  if (startNotes.length) setTimeout(function () { showStockNotice(startNotes); }, 50);
+
   /* ---------- render: line items ---------- */
 
   function renderItems() {
@@ -73,7 +114,7 @@
       if (!p) return '';
       return (
         '<div class="coItem" data-id="' + p.id + '">' +
-          '<div class="coItem__media"><img src="' + p.img + '" alt="' + pName(p) + '"></div>' +
+          '<div class="coItem__media"><img src="' + wmThumb(p.img) + '" alt="' + pName(p) + '"></div>' +
           '<div class="coItem__body">' +
             '<h3 class="coItem__name">' + pName(p) + '</h3>' +
             '<p class="coItem__meta">' + t(p.type) + ' · ' + t(p.size) + '</p>' +
@@ -217,7 +258,14 @@
       if (!line) return;
 
       var a = act.dataset.act;
-      if (a === 'inc') line.qty += 1;
+      if (a === 'inc') {
+        var pp = findProduct(id), lim = stockLeft(pp);
+        if (line.qty + 1 > lim) {
+          showStockNotice([coAr() ? ('متبقي ' + lim + ' فقط من «' + pName(pp) + '» — دي آخر كمية.') : ('Only ' + lim + ' left of "' + pName(pp) + '" — that is the last of it.')]);
+          return;
+        }
+        line.qty += 1;
+      }
       else if (a === 'dec') {
         line.qty -= 1;
         if (line.qty <= 0) cart = cart.filter(function (l) { return l.id !== id; });
@@ -638,6 +686,15 @@
           if (!result.ok) {
             place.classList.remove('is-busy');
             place.querySelector('.coPlace__label').textContent = t('PLACE ORDER');
+            if (result.data && result.data.stockIssue) {
+              // stock moved since the page loaded: pull fresh numbers, fix the cart, say why
+              fetch('/api/public/bootstrap?fresh=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (boot) {
+                if (boot && boot.catalog) { CATALOG = boot.catalog; window.CATALOG = boot.catalog; }
+                var n = reconcileCart(); render();
+                showStockNotice(n.length ? n : [result.data.error]);
+              }).catch(function () { showStockNotice([result.data.error]); });
+              return;
+            }
             alert(result.data.error || 'Could not place your order — please try again.');
             return;
           }

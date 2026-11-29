@@ -26,6 +26,12 @@ async function priceOrder(b) {
     if (!p || !(qty > 0)) return { error: 'One of the items in your cart is no longer available.' };
     const variants = p.variants || [];
     const variant = variants.find(v => v.size === item.size) || variants.find(v => v.size === p.size) || variants[0];
+    // never sell more than what's on the shelf (stock minus anything reserved)
+    if (variant && variant.stock != null) {
+      const left = Math.max(0, Number(variant.stock) || 0);
+      if (left <= 0) return { error: `"${p.name}" is out of stock — please remove it from your cart.`, stockIssue: true };
+      if (qty > left) return { error: `Only ${left} left of "${p.name}" — please lower the quantity in your cart.`, stockIssue: true };
+    }
     items.push({
       productId: p.dbId, variantId: variant ? variant.id : null, name: p.name, brand: p.brand,
       size: variant ? variant.size : p.size, qty, unitPrice: variant ? variant.price : p.price, image: p.img,
@@ -100,7 +106,7 @@ router.createPublicOrder = async (req, res, next) => {
     }
 
     const priced = await priceOrder(b);
-    if (priced.error) return res.status(400).json({ error: priced.error });
+    if (priced.error) return res.status(priced.stockIssue ? 409 : 400).json({ error: priced.error, stockIssue: !!priced.stockIssue });
     b.items = priced.items;
     b.subtotal = priced.subtotal;
     b.discountTotal = priced.discountTotal;
@@ -195,6 +201,7 @@ router.createPublicOrder = async (req, res, next) => {
       orderNumber, customer: b.customer, address: b.address, items: b.items, total: b.total || 0
     }).catch(() => {});
 
+    try { require("../lib/storefront-cache").invalidate(); } catch (e) {}
     res.status(201).json({ orderId, orderNumber });
   } catch (e) { next(e); }
 };

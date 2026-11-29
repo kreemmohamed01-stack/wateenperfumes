@@ -592,20 +592,73 @@
     };
   }
 
+  /* ---------- stock guard: the cart never holds more than what's left ---------- */
+  function stockLeft(p) {
+    if (!p || p.stock === undefined || p.stock === null) return Infinity;
+    return Math.max(0, Number(p.stock) || 0);
+  }
+  function isAr() { return window.LANG === 'ar'; }
+  function stockMsg(p, left) {
+    var n = p ? pName(p) : '';
+    if (left <= 0) return isAr() ? ('«' + n + '» نفد من المخزون') : ('"' + n + '" is out of stock');
+    return isAr() ? ('متبقي ' + left + ' فقط من «' + n + '» — دي آخر كمية') : ('Only ' + left + ' left of "' + n + '" — that is the last of it');
+  }
+  var toastTimer = null;
+  function stockToast(msg) {
+    var el = document.getElementById('wmStockToast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'wmStockToast'; el.className = 'wmToast'; el.setAttribute('role', 'alert');
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.classList.remove('is-on'); void el.offsetWidth; el.classList.add('is-on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('is-on'); }, 3600);
+  }
+  window.wmStockToast = stockToast;
+
+  // drop sold-out lines and trim quantities above what's left; returns a
+  // message for whatever changed so the shopper is told before checkout
+  function reconcileCart() {
+    var notes = [];
+    cart = cart.filter(function (line) {
+      var p = findProduct(line.id);
+      if (!p) return true;
+      var left = stockLeft(p);
+      if (left <= 0) { notes.push(stockMsg(p, 0) + (isAr() ? ' واتشال من السلة' : ' and was removed from your cart')); return false; }
+      if (line.qty > left) { line.qty = left; notes.push(stockMsg(p, left)); }
+      return true;
+    });
+    return notes;
+  }
+
   function addToCart(id, qty) {
     qty = qty || 1;
     var line = null;
     for (var i = 0; i < cart.length; i++) if (cart[i].id === id) line = cart[i];
+    var p0 = findProduct(id);
+    var left = stockLeft(p0);
+    var have = line ? line.qty : 0;
+    if (left <= 0) { stockToast(stockMsg(p0, 0)); return false; }
+    if (have + qty > left) {
+      stockToast(stockMsg(p0, left));
+      if (have >= left) return false;
+      qty = left - have;
+    }
     if (line) line.qty += qty;
     else cart.push({ id: id, qty: qty });
     renderCart();
     var added = findProduct(id);
     if (added && window.wmTrack) window.wmTrack('AddToCart', metaProductData(added, qty));
+    return true;
   }
 
   function setQty(id, qty) {
     for (var i = 0; i < cart.length; i++) {
       if (cart[i].id === id) {
+        var lim = stockLeft(findProduct(id));
+        if (qty > lim) { stockToast(stockMsg(findProduct(id), lim)); qty = lim; }
         if (qty <= 0) cart.splice(i, 1);
         else cart[i].qty = qty;
         break;
@@ -886,7 +939,8 @@
     // the name lookup entirely
     var directId = btn.dataset.add;
     var qty = Math.max(1, parseInt(btn.dataset.qty || '1', 10) || 1);
-    if (directId) { addToCart(directId, qty); flyToCart(btn); if (btn.dataset.then === 'checkout') setTimeout(function () { location.href = 'checkout.html'; }, 650); return; }
+    if (btn.disabled || btn.classList.contains('is-soldout')) { e.preventDefault(); return; }
+    if (directId) { if (!addToCart(directId, qty)) return; flyToCart(btn); if (btn.dataset.then === 'checkout') setTimeout(function () { location.href = 'checkout.html'; }, 650); return; }
 
     var card = btn.closest('.card, .pd__info, .wlCard');
     var nameEl = card ? card.querySelector('.card__name, .pd__name') : null;
@@ -896,8 +950,7 @@
     var product = name ? CATALOG.filter(function (p) {
       return p.name === name || p.nameAr === name;
     })[0] : null;
-    if (product) addToCart(product.id, 1);
-    else if (CATALOG[0]) addToCart(CATALOG[0].id, 1); // fallback demo product
+    if (!product || !addToCart(product.id, 1)) return;
     flyToCart(btn);
   });
 
@@ -990,7 +1043,49 @@
   }
   window.flyToCart = flyToCart;
 
+  // a returning shopper whose saved cart holds something that has since sold
+  // out (or dropped below their quantity) is told right away and the cart fixed
+  var stockNotes = reconcileCart();
   renderCart();
+  if (stockNotes.length) setTimeout(function () { stockToast(stockNotes.join(' · ')); }, 600);
+
+  // sold-out products: mark every card on the page and lock its add button
+  function markSoldOut() {
+    document.querySelectorAll('.card, .wlCard').forEach(function (card) {
+      if (card.dataset.soChecked) return;
+      card.dataset.soChecked = '1';
+      var id = card.getAttribute('data-id');
+      if (!id) {
+        var a = card.querySelector('a[href*="id="]');
+        var m = a && /[?&]id=([^&#]+)/.exec(a.getAttribute('href'));
+        if (m) id = decodeURIComponent(m[1]);
+      }
+      var p = id ? findProduct(id) : null;
+      if (!p) {
+        var nm = card.querySelector('.card__name');
+        var txt = nm && nm.textContent.trim();
+        if (txt) p = CATALOG.filter(function (x) { return x.name === txt || x.nameAr === txt; })[0] || null;
+      }
+      if (!p || stockLeft(p) > 0) return;
+      card.classList.add('is-soldout');
+      var media = card.querySelector('.card__media') || card;
+      if (!media.querySelector('.card__badge--out')) {
+        var b = document.createElement('span');
+        b.className = 'card__badge card__badge--out'; b.textContent = t('Out of Stock');
+        media.appendChild(b);
+      }
+      card.querySelectorAll('.add').forEach(function (btn) {
+        btn.classList.add('is-soldout'); btn.disabled = true;
+        var l = btn.querySelector('.add__label'); if (l) l.textContent = t('Out of Stock');
+      });
+    });
+  }
+  markSoldOut();
+  if ('MutationObserver' in window) {
+    var soTimer = null;
+    new MutationObserver(function () { clearTimeout(soTimer); soTimer = setTimeout(markSoldOut, 150); })
+      .observe(document.body, { childList: true, subtree: true });
+  }
 
   // The cart lives in localStorage, but this page keeps its own in-memory
   // copy. When the browser restores a page from the back/forward cache (or
@@ -1003,6 +1098,7 @@
       var saved = JSON.parse(localStorage.getItem(CART_KEY));
       cart = Array.isArray(saved) ? saved : [];
     } catch (e) { return; }
+    reconcileCart();
     renderCart();
   }
   window.addEventListener('pageshow', function (e) { if (e.persisted) reloadCart(); });
