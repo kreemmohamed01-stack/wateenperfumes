@@ -265,3 +265,7 @@ html body .trust__txt i{ color:var(--m-mute) !important; font-size:12.5px; font-
   html body .trust__txt b{ font-size:10.5px; letter-spacing:.12em; }
   html body .trust__txt i{ font-size:11.5px; }
 }
+html body .col .btn, html body .col .btn.btn--xs{ background:#fff !important; border:1px solid var(--m-ink) !important; color:var(--m-ink) !important; }
+html body .col .btn .btn__label, html body .col .btn .btn__arrow{ color:var(--m-ink) !important; }
+html body .col .btn:hover{ background:var(--m-ink) !important; }
+html body .col .btn:hover .btn__label, html body .col .btn:hover .btn__arrow{ color:#fff !important; }
