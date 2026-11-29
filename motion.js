@@ -233,6 +233,25 @@
       })(last);
     }
 
+    /* ── product page: tilting bottle + staggered info ── */
+    var pdMain = document.querySelector('.pd__main');
+    if (pdMain) {
+      var pdImg = function () { return pdMain.querySelector('img'); };
+      if (fine) {
+        pdMain.addEventListener('pointermove', function (e) {
+          var r = pdMain.getBoundingClientRect(), dx = (e.clientX - r.left) / r.width - 0.5, dy = (e.clientY - r.top) / r.height - 0.5, im = pdImg();
+          if (im) im.style.transform = 'rotateY(' + (dx * 14).toFixed(2) + 'deg) rotateX(' + (-dy * 10).toFixed(2) + 'deg) scale(1.04)';
+        });
+        pdMain.addEventListener('pointerleave', function () { var im = pdImg(); if (im) im.style.transform = ''; });
+      }
+      var info = document.querySelector('.pd__info');
+      if (info) gsap.from(info.children, { y: 26, opacity: 0, duration: 1, ease: 'power3.out', stagger: 0.07, delay: 0.15, clearProps: 'transform,opacity' });
+      gsap.utils.toArray('.pd__aboutCol, .pd__details, .pd__detailsTable tr').forEach(function (el, i) {
+        gsap.from(el, { y: 24, opacity: 0, duration: 0.9, ease: 'power3.out', delay: (i % 6) * 0.05,
+          scrollTrigger: { trigger: el, start: 'top 90%', once: true }, clearProps: 'transform,opacity' });
+      });
+    }
+
     /* ── magnetic buttons + soft cursor (mouse only) ── */
     if (fine) {
       gsap.utils.toArray('[data-magnetic], .btn, .ghost, .btabs__b, .nav__icon').forEach(function (el) {
