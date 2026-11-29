@@ -146,6 +146,46 @@
       });
     }
 
+    /* ── best sellers: pinned sideways travel + velocity skew ── */
+    var bx = document.querySelector('.bx');
+    var bxTrack = bx && bx.querySelector('.bx__track');
+    if (bxTrack) {
+      var nowEl = document.getElementById('bxNow'), allEl = document.getElementById('bxAll'), barEl = document.getElementById('bxBar');
+      var pad = function (n) { return String(n).padStart(2, '0'); };
+      var setProg = function (p) {
+        var n = bxTrack.querySelectorAll('.card').length || 1;
+        if (allEl) allEl.textContent = pad(n);
+        if (nowEl) nowEl.textContent = pad(Math.min(n, 1 + Math.round(p * (n - 1))));
+        if (barEl) barEl.style.transform = 'scaleX(' + Math.max(0.04, p) + ')';
+      };
+      setProg(0);
+      if (desktop) {
+        var bxDist = function () { return Math.max(0, bxTrack.scrollWidth - window.innerWidth); };
+        var skew = gsap.quickTo(bxTrack, 'skewX', { duration: 0.5, ease: 'power3.out' });
+        gsap.to(bxTrack, {
+          x: function () { return -bxDist(); }, ease: 'none',
+          scrollTrigger: {
+            trigger: bx, start: 'top top', end: function () { return '+=' + Math.max(1, bxDist()); },
+            pin: true, scrub: 0.9, invalidateOnRefresh: true, anticipatePin: 1,
+            onUpdate: function (self) {
+              setProg(self.progress);
+              skew(gsap.utils.clamp(-6, 6, self.getVelocity() / -300));
+            },
+            onLeave: function () { skew(0); }, onLeaveBack: function () { skew(0); }
+          }
+        });
+        // each bottle drifts inside its frame as the rail travels
+        gsap.utils.toArray('.bx .card__media img').forEach(function (im) {
+          gsap.fromTo(im, { xPercent: 8 }, { xPercent: -8, ease: 'none', scrollTrigger: { trigger: bx, start: 'top top', end: function () { return '+=' + Math.max(1, bxDist()); }, scrub: true, invalidateOnRefresh: true } });
+        });
+      } else {
+        var rail = bx.querySelector('.bx__rail');
+        rail.addEventListener('scroll', function () {
+          var m = rail.scrollWidth - rail.clientWidth; setProg(m > 0 ? rail.scrollLeft / m : 0);
+        }, { passive: true });
+      }
+    }
+
     /* ── brand marquee reacts to scroll speed ── */
     var mq = document.querySelector('[data-m="marquee"]');
     if (mq) {

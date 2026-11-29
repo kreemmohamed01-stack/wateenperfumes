@@ -60,7 +60,7 @@ window.__bootPromise = (function () {
 <noscript></noscript>
 <link rel="stylesheet" href="hero.css?v=19">
 <link rel="stylesheet" href="rtl.css">
-<link rel="stylesheet" href="motion.css?v=3">
+<link rel="stylesheet" href="motion.css?v=4">
 <script>if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("m-pre")</script>
 <link rel="preload" as="image" href="assets/hero/offer-desktop.webp" media="(min-width: 901px)">
 <link rel="preload" as="image" href="assets/hero/offer-mobile-sm.webp" media="(max-width: 900px)">
@@ -568,7 +568,7 @@ window.__bootPromise = (function () {
 
 
 <!-- ══════════════════ 3 · BEST SELLERS ══════════════════ -->
-<section class="best reveal" id="best">
+<section class="best bx" id="best">
   <div class="wrap">
 
     <header class="shead">
@@ -592,9 +592,16 @@ window.__bootPromise = (function () {
       </a>
     </header>
 
-    <div class="grid grid--products" id="bestSellersGrid">
+    <div class="bx__rail" id="bestRail">
+    <div class="grid grid--products bx__track" id="bestSellersGrid">
       <!-- rendered live from window.CATALOG below — never hand-edit prices here -->
 
+    </div>
+    </div>
+    <div class="bx__foot" aria-hidden="true">
+      <span class="bx__count"><b id="bxNow">01</b> / <span id="bxAll">08</span></span>
+      <span class="bx__bar"><i id="bxBar"></i></span>
+      <span class="bx__hint">SCROLL &rarr;</span>
     </div>
   </div>
 </section>
@@ -1131,6 +1138,6 @@ window.__bootPromise = (function () {
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
 <script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js" defer></script>
 <script src="home.js?v=1" defer></script>
-<script src="motion.js?v=1" defer></script>
+<script src="motion.js?v=2" defer></script>
 </body>
 </html>
