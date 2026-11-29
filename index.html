@@ -60,6 +60,10 @@ window.__bootPromise = (function () {
 <noscript></noscript>
 <link rel="stylesheet" href="hero.css?v=19">
 <link rel="stylesheet" href="rtl.css">
+<link rel="stylesheet" href="motion.css?v=1">
+<script>if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("m-pre")</script>
+<link rel="preload" as="image" href="assets/hero/offer-desktop.webp" media="(min-width: 901px)">
+<link rel="preload" as="image" href="assets/hero/offer-mobile-sm.webp" media="(max-width: 900px)">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-48.png">
 <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon-96.png">
@@ -442,96 +446,29 @@ window.__bootPromise = (function () {
   </div>
 </div>
 
-<!-- ══════════ HERO ══════════ -->
-<section class="hero" id="hero">
-
-  <picture class="hero__bg">
-    <source media="(max-width: 900px)" srcset="assets/hero-mobile.webp">
-    <img src="assets/hero-desktop.webp" alt="Wateen luxury perfume bottle on travertine stone" fetchpriority="high">
-  </picture>
-
-  <div class="hero__veil"></div>
-  <div class="hero__grain"></div>
-
-  <div class="hero__content">
-
-    <p class="hero__eyebrow">
-      <span class="hero__rule"></span>
-      <span class="hero__eyebrowText">MORE THAN A SCENT</span>
-    </p>
-
-    <h1 class="hero__title">
-      <span class="hero__line">A FEELING</span>
-      <span class="hero__line hero__line--gold">THAT STAYS</span>
-    </h1>
-
-    <p class="hero__sub">
-      Discover luxurious fragrances crafted for
-      every moment, every mood, every you.
-    </p>
-
-    <a href="shop.html" class="btn">
-      <span class="btn__fill"></span>
-      <span class="btn__shine"></span>
-      <span class="btn__label">
-        SHOP NOW
-        <svg class="btn__arrow" viewBox="0 0 30 12" fill="none" stroke="currentColor" stroke-width="1.3">
-          <path d="M0 6h27" stroke-linecap="round"/>
-          <path d="M22 1.5 27 6l-5 4.5" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </span>
-    </a>
-
+<!-- ══════════ HERO — offer artwork, desktop + mobile cuts ══════════ -->
+<section class="ohero" id="hero" aria-label="Exclusive offer: 10% off any item">
+  <div class="ohero__frame" data-m="hero-frame">
+    <picture class="ohero__pic">
+      <source media="(max-width: 900px)" srcset="assets/hero/offer-mobile-sm.webp 600w, assets/hero/offer-mobile.webp 941w" sizes="100vw">
+      <img src="assets/hero/offer-desktop.webp" width="1672" height="941" alt="Wateen Perfume — exclusive offer, 10% off any item across the website" fetchpriority="high">
+    </picture>
+    <span class="ohero__shine" aria-hidden="true"></span>
   </div>
-
-  <!-- vertical tagline -->
-  <div class="hero__vertical">
-    <span class="hero__vline"></span>
-    <span class="hero__vtext">SCENTS&nbsp;&nbsp;CREATE&nbsp;&nbsp;STORIES</span>
-    <span class="hero__vstar">✦</span>
-    <span class="hero__vline"></span>
+  <div class="ohero__cta">
+    <a href="shop.html" class="btn" data-magnetic><span class="btn__label">SHOP THE OFFER <svg class="btn__arrow" viewBox="0 0 30 12" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M0 6h27" stroke-linecap="round"/><path d="M22 1.5 27 6l-5 4.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
+    <button type="button" class="ghost ohero__code" data-copy-code data-magnetic><span class="ghost__label">COPY CODE <b id="oheroCode">OFF10</b></span></button>
   </div>
-
-  <!-- scroll cue -->
-  <div class="hero__scroll">
-    <span class="hero__scrollText">SCROLL</span>
-    <span class="hero__scrollLine"><i></i></span>
-  </div>
-
+  <div class="ohero__scroll" aria-hidden="true"><span>SCROLL</span><i></i></div>
 </section>
 
-
-<!-- ══════════════════ BRAND RAIL — sits between hero and categories ══════════════════ -->
-<div class="brands__band">
-<div class="rail">
-  <button class="rail__nav rail__nav--prev" aria-label="Previous brands">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
-      <path d="M15 5 8 12l7 7" stroke-linecap="round" stroke-linejoin="round"/>
-    </svg>
-  </button>
-
-  <div class="rail__track" id="brandRail">
-    <a href="brand.html?id=rasasi" class="brandchip"><img src="assets/brands/rasasi.png" alt="Rasasi" loading="lazy"></a>
-    <a href="brand.html?id=zimaya" class="brandchip"><img src="assets/brands/zimaya.png" alt="Zimaya" loading="lazy"></a>
-    <a href="brand.html?id=maison-alhambra" class="brandchip"><img src="assets/brands/maison-alhambra.png" alt="Maison Alhambra" loading="lazy"></a>
-    <a href="brand.html?id=lattafa" class="brandchip"><img src="assets/brands/lattafa.png" alt="Lattafa" loading="lazy"></a>
-    <a href="brand.html?id=dkhoni" class="brandchip"><img src="assets/brands/dkhoni.png" alt="Dkhoni" loading="lazy"></a>
-    <a href="brand.html?id=swiss-arabian" class="brandchip"><img src="assets/brands/swiss-arabian.png" alt="Swiss Arabian" loading="lazy"></a>
-    <a href="brand.html?id=ajmal" class="brandchip"><img src="assets/brands/ajmal.png" alt="Ajmal" loading="lazy"></a>
-    <a href="brand.html?id=azha" class="brandchip"><img src="assets/brands/azha.png" alt="Azha" loading="lazy"></a>
-    <a href="brand.html?id=arabiyat" class="brandchip"><img src="assets/brands/arabiyat.png" alt="Arabiyat Prestige" loading="lazy"></a>
+<!-- ══════════ BRAND MARQUEE — every house we carry, right under the hero ══════════ -->
+<section class="bmq" aria-label="Our brands">
+  <p class="bmq__label">ORIGINAL FRAGRANCES FROM THE HOUSES YOU KNOW</p>
+  <div class="bmq__viewport">
+    <div class="bmq__track" data-m="marquee"><a href="brand.html?id=rasasi" class="bmq__item"><img src="assets/brands/rasasi.png" alt="Rasasi" loading="lazy"></a><a href="brand.html?id=zimaya" class="bmq__item"><img src="assets/brands/zimaya.png" alt="Zimaya" loading="lazy"></a><a href="brand.html?id=maison-alhambra" class="bmq__item"><img src="assets/brands/maison-alhambra.png" alt="Maison Alhambra" loading="lazy"></a><a href="brand.html?id=lattafa" class="bmq__item"><img src="assets/brands/lattafa.png" alt="Lattafa" loading="lazy"></a><a href="brand.html?id=dkhoni" class="bmq__item"><img src="assets/brands/dkhoni.png" alt="Dkhoni" loading="lazy"></a><a href="brand.html?id=swiss-arabian" class="bmq__item"><img src="assets/brands/swiss-arabian.png" alt="Swiss Arabian" loading="lazy"></a><a href="brand.html?id=ajmal" class="bmq__item"><img src="assets/brands/ajmal.png" alt="Ajmal" loading="lazy"></a><a href="brand.html?id=azha" class="bmq__item"><img src="assets/brands/azha.png" alt="Azha" loading="lazy"></a><a href="brand.html?id=arabiyat" class="bmq__item"><img src="assets/brands/arabiyat.png" alt="Arabiyat Prestige" loading="lazy"></a><a href="brand.html?id=rasasi" class="bmq__item"><img src="assets/brands/rasasi.png" alt="Rasasi" loading="lazy"></a><a href="brand.html?id=zimaya" class="bmq__item"><img src="assets/brands/zimaya.png" alt="Zimaya" loading="lazy"></a><a href="brand.html?id=maison-alhambra" class="bmq__item"><img src="assets/brands/maison-alhambra.png" alt="Maison Alhambra" loading="lazy"></a><a href="brand.html?id=lattafa" class="bmq__item"><img src="assets/brands/lattafa.png" alt="Lattafa" loading="lazy"></a><a href="brand.html?id=dkhoni" class="bmq__item"><img src="assets/brands/dkhoni.png" alt="Dkhoni" loading="lazy"></a><a href="brand.html?id=swiss-arabian" class="bmq__item"><img src="assets/brands/swiss-arabian.png" alt="Swiss Arabian" loading="lazy"></a><a href="brand.html?id=ajmal" class="bmq__item"><img src="assets/brands/ajmal.png" alt="Ajmal" loading="lazy"></a><a href="brand.html?id=azha" class="bmq__item"><img src="assets/brands/azha.png" alt="Azha" loading="lazy"></a><a href="brand.html?id=arabiyat" class="bmq__item"><img src="assets/brands/arabiyat.png" alt="Arabiyat Prestige" loading="lazy"></a></div>
   </div>
-
-  <button class="rail__nav rail__nav--next" aria-label="Next brands">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
-      <path d="M9 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round"/>
-    </svg>
-  </button>
-</div>
-
-<div class="rail__bar"><i id="brandBar"></i></div>
-<p class="rail__count"><span id="brandCount">01</span> / 06</p>
-</div><!-- /brands__band -->
+</section>
 
 
 <!-- ══════════════════ 2 · CATEGORIES ══════════════════ -->
@@ -638,6 +575,13 @@ window.__bootPromise = (function () {
       <p class="shead__eyebrow"><span class="shead__rule"></span>OUR BEST SELLERS<span class="shead__rule"></span></p>
       <h2 class="shead__title">CUSTOMERS' <em>FAVORITES</em></h2>
       <p class="shead__sub">TIMELESS SCENTS. REAL STORIES.</p>
+      <div class="btabs" role="tablist" aria-label="Filter best sellers">
+        <button type="button" class="btabs__b is-on" role="tab" aria-selected="true" data-tab="all">ALL</button>
+        <button type="button" class="btabs__b" role="tab" aria-selected="false" data-tab="men">MEN</button>
+        <button type="button" class="btabs__b" role="tab" aria-selected="false" data-tab="women">WOMEN</button>
+        <button type="button" class="btabs__b" role="tab" aria-selected="false" data-tab="unisex">UNISEX</button>
+        <span class="btabs__ink" aria-hidden="true"></span>
+      </div>
       <a href="shop.html" class="ghost">
         <span class="ghost__fill"></span>
         <span class="ghost__label">EXPLORE ALL
@@ -651,6 +595,90 @@ window.__bootPromise = (function () {
     <div class="grid grid--products" id="bestSellersGrid">
       <!-- rendered live from window.CATALOG below — never hand-edit prices here -->
 
+    </div>
+  </div>
+</section>
+
+
+<!-- ══════════════════ ABOUT US ══════════════════ -->
+<section class="about" id="about">
+  <div class="wrap about__inner">
+    <p class="about__eyebrow" data-m="fade"><span class="shead__rule"></span>ABOUT WATEEN</p>
+    <h2 class="about__statement" data-m="words">
+      We started Wateen with one belief: a fragrance is the first thing people remember about you, and the last thing they forget.
+      So we bring you <em>only originals</em>, from the houses that shaped modern perfumery, hand-checked and delivered to your door anywhere in Egypt.
+    </h2>
+    <div class="about__stats">
+      <div class="astat" data-m="rise"><b data-count="400" data-suffix="+">0</b><span>Original products</span></div>
+      <div class="astat" data-m="rise"><b data-count="14">0</b><span>Fragrance houses</span></div>
+      <div class="astat" data-m="rise"><b data-count="27">0</b><span>Governorates we deliver to</span></div>
+      <div class="astat" data-m="rise"><b data-count="100" data-suffix="%">0</b><span>Authentic, guaranteed</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════ WATCHES — free shipping spotlight ══════════════════ -->
+<section class="wspot" id="watches-spot">
+  <div class="wspot__pin">
+    <div class="wspot__head wrap">
+      <div>
+        <p class="wspot__eyebrow" data-m="fade">THE WATCH EDIT</p>
+        <h2 class="wspot__title" data-m="lines"><span>Time, worn</span><span><em>beautifully.</em></span></h2>
+      </div>
+      <div class="wspot__side" data-m="fade">
+        <p class="wspot__free"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7" stroke-linejoin="round"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/></svg>FREE SHIPPING ON EVERY WATCH</p>
+        <a href="watches.html" class="ghost ghost--light" data-magnetic><span class="ghost__label">SHOP ALL WATCHES</span></a>
+      </div>
+    </div>
+    <div class="wspot__rail" id="watchRail" aria-label="Watches"></div>
+  </div>
+</section>
+
+<!-- ══════════════════ FIND YOUR SCENT ══════════════════ -->
+<section class="quiz" id="find-your-scent">
+  <div class="wrap quiz__inner">
+    <div class="quiz__intro">
+      <p class="quiz__eyebrow" data-m="fade"><span class="shead__rule"></span>FIND YOUR SCENT</p>
+      <h2 class="quiz__title" data-m="lines"><span>Not sure what</span><span>to <em>choose?</em></span></h2>
+      <p class="quiz__sub" data-m="fade">Three quick questions and we'll pick three fragrances made for you.</p>
+    </div>
+    <div class="quiz__card" data-m="rise">
+      <div class="quiz__bar"><i id="quizBar"></i></div>
+      <div class="quiz__steps" id="quizSteps">
+        <div class="qstep is-on" data-step="0">
+          <p class="qstep__n">01 / 03</p>
+          <h3 class="qstep__q">Who is it for?</h3>
+          <div class="qstep__opts">
+            <button type="button" data-v="men">For him</button>
+            <button type="button" data-v="women">For her</button>
+            <button type="button" data-v="unisex">For anyone</button>
+          </div>
+        </div>
+        <div class="qstep" data-step="1">
+          <p class="qstep__n">02 / 03</p>
+          <h3 class="qstep__q">Which mood do you love?</h3>
+          <div class="qstep__opts">
+            <button type="button" data-v="woody">Woody &amp; oud</button>
+            <button type="button" data-v="sweet">Warm &amp; sweet</button>
+            <button type="button" data-v="fresh">Fresh &amp; clean</button>
+            <button type="button" data-v="floral">Floral &amp; fruity</button>
+          </div>
+        </div>
+        <div class="qstep" data-step="2">
+          <p class="qstep__n">03 / 03</p>
+          <h3 class="qstep__q">Your budget?</h3>
+          <div class="qstep__opts">
+            <button type="button" data-v="0-1000">Under EGP 1,000</button>
+            <button type="button" data-v="1000-2000">EGP 1,000 &ndash; 2,000</button>
+            <button type="button" data-v="2000-99999">EGP 2,000+</button>
+          </div>
+        </div>
+        <div class="qstep qstep--result" data-step="3">
+          <p class="qstep__n">YOUR MATCHES</p>
+          <div class="quiz__results" id="quizResults"></div>
+          <button type="button" class="quiz__again" id="quizAgain">START OVER</button>
+        </div>
+      </div>
     </div>
   </div>
 </section>
@@ -709,36 +737,6 @@ window.__bootPromise = (function () {
       <span class="trust__txt"><b>DEDICATED SUPPORT</b><i>We're Here for You</i></span>
     </div>
 
-  </div>
-</section>
-
-
-<!-- ══════════════════ 5 · BRANDS ══════════════════ -->
-<section class="brands reveal" id="brands">
-  <picture class="brands__bg">
-    <source media="(max-width:900px)" srcset="assets/bg/brands-mobile.webp">
-    <img src="assets/bg/brands-desktop.webp" alt="" loading="lazy">
-  </picture>
-  <div class="brands__veil"></div>
-
-  <div class="wrap brands__inner">
-
-    <div class="brands__copy">
-      <p class="brands__eyebrow">THE ART OF PERFUMERY <span class="shead__rule"></span></p>
-      <h2 class="brands__title">MORE<br>THAN<br>A FRAGRANCE</h2>
-      <p class="brands__sub">ICONIC HOUSES. EXTRAORDINARY STORIES.</p>
-      <p class="brands__text">Discover legendary fragrance houses and<br>experience the scents that define generations.</p>
-      <a href="all-brands.html" class="btn btn--sm">
-        <span class="btn__fill"></span><span class="btn__shine"></span>
-        <span class="btn__label">EXPLORE BRANDS
-          <svg class="btn__arrow" viewBox="0 0 30 12" fill="none" stroke="currentColor" stroke-width="1.3">
-            <path d="M0 6h27" stroke-linecap="round"/><path d="M22 1.5 27 6l-5 4.5" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </span>
-      </a>
-    </div>
-
-    <p class="brands__note">CURATED BRANDS<br>TIMELESS SCENTS</p>
   </div>
 </section>
 
@@ -1007,44 +1005,6 @@ window.__bootPromise = (function () {
       </div>
     </div>
 
-    <div class="story__feats">
-      <div class="feat" style="--d:0">
-        <span class="feat__ico">✦</span>
-        <b>TIMELESS</b><span class="feat__rule"></span>
-        <i>STYLES THAT<br>NEVER FADE</i>
-      </div>
-      <span class="feat__sep"></span>
-      <div class="feat" style="--d:1">
-        <span class="feat__ico">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.1">
-            <circle cx="12" cy="12" r="9.4"/><ellipse cx="12" cy="12" rx="4" ry="9.4"/><path d="M2.6 12h18.8" stroke-linecap="round"/>
-          </svg>
-        </span>
-        <b>GLOBAL ICONS</b><span class="feat__rule"></span>
-        <i>FRAGRANCES FROM<br>AROUND THE WORLD</i>
-      </div>
-      <span class="feat__sep"></span>
-      <div class="feat" style="--d:2">
-        <span class="feat__ico">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.1">
-            <path d="M5 9.5 12 4l7 5.5-7 10.5z" stroke-linejoin="round"/><path d="M5 9.5h14" stroke-linecap="round"/>
-          </svg>
-        </span>
-        <b>SIGNATURE MOMENTS</b><span class="feat__rule"></span>
-        <i>FOR EVERY CHAPTER<br>OF YOUR LIFE</i>
-      </div>
-      <span class="feat__sep"></span>
-      <div class="feat" style="--d:3">
-        <span class="feat__ico">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.1">
-            <path d="M20 4C10 4 4.5 8.6 4.5 15.2c0 2 .7 3.6.7 3.6S8 12 16 9.6c0 0-6.4 3.4-8.6 10.4" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </span>
-        <b>A MORE BEAUTIFUL<br>TOMORROW</b><span class="feat__rule"></span>
-        <i>SCENTS WITH<br>A PURPOSE</i>
-      </div>
-    </div>
-
   </div>
 </section>
 
@@ -1165,7 +1125,12 @@ window.__bootPromise = (function () {
 
 <script src="i18n.js?v=3"></script>
 <script src="site-data.js?v=4"></script>
-<script src="hero.js?v=12"></script>
+<script src="hero.js?v=13"></script>
 <script src="track.js?v=3" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
+<script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js" defer></script>
+<script src="home.js?v=1" defer></script>
+<script src="motion.js?v=1" defer></script>
 </body>
 </html>

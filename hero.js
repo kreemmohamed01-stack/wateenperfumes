@@ -514,8 +514,14 @@
   (function renderBestSellers() {
     var grid = document.getElementById('bestSellersGrid');
     if (!grid) return;
-    var items = CATALOG.filter(function (p) { return p.bestSeller; }).slice(0, 8);
-    grid.innerHTML = items.map(function (p, i) {
+    function pick(tab) {
+      var inTab = function (p) { return tab === 'all' || p.cat === tab || (p.extraCats || []).indexOf(tab) !== -1; };
+      var perfume = function (p) { return p.cat !== 'watches' && p.cat !== 'accessories'; };
+      var pool = CATALOG.filter(function (p) { return inTab(p) && (tab !== 'all' || perfume(p)); });
+      var score = function (p) { return (p.bestSeller ? 1e6 : 0) + (p.featured ? 1e5 : 0) + (Number(p.stock) > 0 ? 1e4 : 0) + (Number(p.reviews) || 0); };
+      return pool.slice().sort(function (a, b) { return score(b) - score(a); }).slice(0, 8);
+    }
+    function cardHtml(p, i) {
       var onSale = p.compareAtPrice && Number(p.compareAtPrice) > Number(p.price);
       var isLow = !!p.isLowStock;
       var cornerBadge = isLow
@@ -552,7 +558,13 @@
           '</div>' +
         '</article>'
       );
-    }).join('');
+    }
+    window.wmCardHtml = cardHtml;
+    window.wmRenderBest = function (tab) {
+      grid.innerHTML = pick(tab || 'all').map(cardHtml).join('');
+      if (window.__wireRolls) window.__wireRolls(grid);
+    };
+    grid.innerHTML = pick('all').map(cardHtml).join('');
     // these .roll spans were injected after hero.js's own roll-animation
     // setup took its one-time querySelectorAll snapshot, so they'd never
     // animate (or even show their real number) without this
