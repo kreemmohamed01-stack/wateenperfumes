@@ -219,3 +219,49 @@ html body .ghost.ghost--light:hover .ghost__label{ color:var(--m-ink); }
 }
 .shead .btabs{ display:flex; width:fit-content; margin:22px auto 26px; }
 @media (max-width:600px){ .shead .btabs{ width:100%; } }
+
+/* ════════ v2 — light watch edit, light rail buttons, quiet trust row ════════ */
+.wspot{ background:var(--m-cream); color:var(--m-ink); }
+.wspot__eyebrow{ color:var(--m-mute); }
+.wspot__title, .wspot__free{ color:var(--m-ink); }
+html body .ghost.ghost--light{ border-color:var(--m-ink); }
+html body .ghost.ghost--light .ghost__label{ color:var(--m-ink); }
+html body .ghost.ghost--light:hover{ background:var(--m-ink); }
+html body .ghost.ghost--light:hover .ghost__label{ color:#fff; }
+.wcard{ background:#fff; color:var(--m-ink); border:1px solid var(--m-line); }
+.wcard:hover{ border-color:var(--m-ink); }
+.wcard__n{ color:var(--m-mute); }
+.wcard__img img{ filter:drop-shadow(0 18px 22px rgba(20,17,14,.16)); }
+.wcard__meta b{ color:var(--m-mute); }
+.wcard__meta i{ color:var(--m-ink); }
+.wcard__ship{ background:var(--m-ink); color:#fff; }
+.wcard--all{ background:transparent; border-color:var(--m-ink); }
+
+/* collection rails: VIEW ALL as a light outline button */
+html body .col .btn{ background:#fff; border:1px solid var(--m-ink); color:var(--m-ink); }
+html body .col .btn .btn__label{ color:var(--m-ink); }
+html body .col .btn:hover{ background:var(--m-ink); }
+html body .col .btn:hover .btn__label{ color:#fff; }
+
+/* trust: a quiet light row with hairlines instead of the dark band */
+html body .trust{ background:#fff !important; color:var(--m-ink); padding:0; border-top:1px solid var(--m-line); border-bottom:1px solid var(--m-line); }
+html body .trust::before, html body .trust::after{ display:none !important; }
+html body .trust__inner{ display:grid !important; grid-template-columns:repeat(4,1fr); gap:0; padding:0; max-width:1320px; }
+html body .trust__sep{ display:none !important; }
+html body .trust__item{ display:flex; align-items:center; justify-content:center; gap:14px; padding:26px 12px; }
+html body .trust__item + .trust__item, html body .trust__sep + .trust__item{ border-left:1px solid var(--m-line); }
+html body .trust__ico{ width:40px; height:40px; flex:0 0 40px; border:0 !important; background:none !important; color:var(--m-ink) !important; display:grid; place-items:center; }
+html body .trust__ico svg{ width:28px; height:28px; }
+html body .trust__txt b{ color:var(--m-ink) !important; font-size:11.5px; letter-spacing:.2em; font-weight:500; }
+html body .trust__txt i{ color:var(--m-mute) !important; font-size:12.5px; font-style:normal; letter-spacing:.02em; }
+@media (max-width:800px){
+  html body .trust__inner{ grid-template-columns:1fr 1fr; }
+  html body .trust__item{ justify-content:flex-start; padding:18px 14px; gap:10px; }
+  html body .trust__item + .trust__item, html body .trust__sep + .trust__item{ border-left:0; }
+  html body .trust__inner > .trust__item:nth-of-type(even){ border-left:1px solid var(--m-line); }
+  html body .trust__inner > .trust__item:nth-of-type(n+3){ border-top:1px solid var(--m-line); }
+  html body .trust__ico{ width:30px; height:30px; flex-basis:30px; }
+  html body .trust__ico svg{ width:22px; height:22px; }
+  html body .trust__txt b{ font-size:10.5px; letter-spacing:.12em; }
+  html body .trust__txt i{ font-size:11.5px; }
+}
