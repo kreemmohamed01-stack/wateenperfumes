@@ -52,7 +52,7 @@ window.__bootPromise = (function () {
 <noscript></noscript>
 <link rel="stylesheet" href="hero.css?v=19">
 <link rel="stylesheet" href="motion.css?v=6">
-<link rel="stylesheet" href="product.css?v=8">
+<link rel="stylesheet" href="product.css?v=9">
 <link rel="stylesheet" href="rtl.css">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-48.png">
@@ -466,6 +466,17 @@ window.__bootPromise = (function () {
   </div>
 </section>
 
+<!-- ══════════ SCENT PYRAMID ══════════ -->
+<section class="pyr" id="pdPyramid" hidden>
+  <div class="wrap">
+    <div class="pyr__intro">
+      <p class="pyr__eyebrow">THE SCENT PYRAMID</p>
+      <h2 class="pyr__title">How it <em>unfolds</em> on your skin</h2>
+    </div>
+    <div class="pyr__body" id="pdPyramidBody"></div>
+  </div>
+</section>
+
 <!-- ══════════ 2 · ABOUT / NOTES / DETAILS ══════════ -->
 <section class="pd__about pageIn">
   <div class="wrap pd__aboutGrid">
@@ -768,6 +779,7 @@ window.__bootPromise = (function () {
 
 <script src="i18n.js?v=3"></script>
 <script src="site-data.js?v=4"></script>
+<script src="notes-art.js?v=1"></script>
 <script>
 // Waits for site-data.js's window.__dataReady first — see the matching note
 // in hero.js. Never rejects and always settles, so this always runs; it
@@ -1014,6 +1026,7 @@ window.__bootPromise = (function () {
     setText('pdNoteTop', notes.top ? tNotes(notes.top) : '');
     setText('pdNoteHeart', notes.heart ? tNotes(notes.heart) : '');
     setText('pdNoteBase', notes.base ? tNotes(notes.base) : '');
+    if (window.wmRenderNotes) window.wmRenderNotes(notes, document.getElementById('pdPyramidBody'), { ar: isAr(), tr: tNotes });
     var chips = document.getElementById('pdNoteChips');
     if (chips && (notes.top || notes.heart || notes.base)) {
       var lbl = { top: isAr() ? 'افتتاحية' : 'Top', heart: isAr() ? 'قلب' : 'Heart', base: isAr() ? 'قاعدة' : 'Base' };
