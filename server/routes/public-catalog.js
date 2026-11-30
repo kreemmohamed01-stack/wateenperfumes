@@ -250,6 +250,8 @@ router.get('/bootstrap', async (req, res, next) => {
     // is served straight from cache.
     res.set('Access-Control-Allow-Origin', '*');
     res.removeHeader('Vary');
+    // let Vercel's CDN answer repeat visitors so the database can stay asleep
+    res.set('Vercel-CDN-Cache-Control', 'max-age=120, stale-while-revalidate=86400');
 
     const cached = storefrontCache.get();
     if (cached) return res.send(cached);
@@ -282,6 +284,7 @@ router.get('/catalog/:slug', async (req, res, next) => {
   try {
     const product = await loadProductBySlug(req.params.slug);
     if (!product) return res.status(404).json({ error: 'Product not found.' });
+    res.set('Vercel-CDN-Cache-Control', 'max-age=600, stale-while-revalidate=86400');
     res.json(product);
   } catch (e) { next(e); }
 });

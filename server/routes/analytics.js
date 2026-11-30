@@ -33,6 +33,53 @@ function visitorHash(req) {
   return crypto.createHmac('sha256', SALT_SECRET).update(raw).digest('hex').slice(0, 32);
 }
 
+/* ---------- write buffer ----------
+   Neon bills for every minute the database is awake, and a single
+   insert per pageview kept it awake whenever anyone was browsing.
+   Beacons are now queued in memory and written in one batch every
+   10 minutes (or every 40 views), so the database wakes up rarely.
+   The dashboard flushes the queue before it reads. */
+const queue = [];
+let firstAt = 0, flushing = null;
+const FLUSH_MS = 10 * 60 * 1000, FLUSH_N = 40;
+
+async function flush() {
+  if (flushing) return flushing;
+  if (!queue.length) return;
+  const batch = queue.splice(0, queue.length);
+  firstAt = 0;
+  flushing = (async () => {
+    try {
+      const ids = [...new Set(batch.map(r => r.visitorId))];
+      const ph = ids.map(() => '?').join(',');
+      const seenRows = await db.prepare(`SELECT DISTINCT visitor_id FROM page_views WHERE visitor_id IN (${ph})`).all(...ids);
+      const seen = new Set(seenRows.map(r => r.visitor_id));
+      const vals = [], args = [];
+      batch.forEach(r => {
+        const isNew = !seen.has(r.visitorId); seen.add(r.visitorId);
+        vals.push('(?, ?, ?, ?, ?, ?, ?, ?)');
+        args.push(r.visitorId, r.sessionId, r.path, r.referrer, r.country, r.device, isNew, r.at);
+      });
+      await db.prepare(`INSERT INTO page_views (visitor_id, session_id, path, referrer, country, device, is_new, created_at) VALUES ${vals.join(',')}`).run(...args);
+      const last = new Map(); batch.forEach(r => last.set(r.visitorId, r));
+      const pv = [], pa = [];
+      last.forEach(r => { pv.push('(?, ?, ?)'); pa.push(r.visitorId, r.path, r.at); });
+      await db.prepare(`INSERT INTO visitor_presence (visitor_id, path, last_seen) VALUES ${pv.join(',')}
+        ON CONFLICT (visitor_id) DO UPDATE SET path = excluded.path, last_seen = GREATEST(visitor_presence.last_seen, excluded.last_seen)`).run(...pa);
+    } catch (e) { /* analytics must never break anything */ }
+    finally { flushing = null; }
+  })();
+  return flushing;
+}
+
+function maybeFlush() {
+  if (!firstAt) firstAt = Date.now();
+  if (queue.length >= FLUSH_N || Date.now() - firstAt >= FLUSH_MS) flush();
+}
+
+// every dashboard analytics read sees the queued views too
+router.use((req, res, next) => { if (req.method === 'GET') flush().then(() => next(), () => next()); else next(); });
+
 /* ---------- public: the tracking beacon ---------- */
 router.post('/collect', async (req, res) => {
   // Always answer 204 regardless of what we decide — the browser shouldn't be
@@ -51,20 +98,8 @@ router.post('/collect', async (req, res) => {
     const country = req.headers['x-vercel-ip-country'] || null;
 
     // "new" means this hashed visitor hasn't been seen before today
-    const seen = await db.prepare(
-      'SELECT 1 FROM page_views WHERE visitor_id = ? LIMIT 1'
-    ).get(visitorId);
-
-    await db.prepare(`
-      INSERT INTO page_views (visitor_id, session_id, path, referrer, country, device, is_new)
-      VALUES (?, ?, ?, ?, ?, ?, ?)
-    `).run(visitorId, sessionId, path, referrer, country, device, !seen);
-
-    await db.prepare(`
-      INSERT INTO visitor_presence (visitor_id, path, last_seen)
-      VALUES (?, ?, NOW())
-      ON CONFLICT (visitor_id) DO UPDATE SET path = excluded.path, last_seen = NOW()
-    `).run(visitorId, path);
+    queue.push({ visitorId, sessionId, path, referrer, country, device, at: new Date() });
+    maybeFlush();
 
     res.status(204).end();
   } catch (e) {

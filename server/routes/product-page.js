@@ -101,7 +101,7 @@ async function productPageHandler(req, res, next) {
     }
     res.status(status).type('html');
     res.set('Cache-Control', 'public, max-age=0, must-revalidate');
-    res.set('Vercel-CDN-Cache-Control', 'max-age=300, stale-while-revalidate=86400');
+    res.set('Vercel-CDN-Cache-Control', 'max-age=600, stale-while-revalidate=86400');
     res.send(html);
   } catch (e) { next(e); }
 }

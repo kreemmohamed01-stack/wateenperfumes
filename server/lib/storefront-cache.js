@@ -13,7 +13,9 @@
    circular import).
    ════════════════════════════════════════════════ */
 
-const TTL_MS = 30 * 1000;
+// 10 min: admin writes call invalidate(), so this only limits how often the
+// database is woken up (Neon bills for every minute it is awake).
+const TTL_MS = 10 * 60 * 1000;
 
 let entry = null; // { body: string, at: number }
 

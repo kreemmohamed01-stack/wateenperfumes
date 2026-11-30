@@ -135,8 +135,12 @@ function ensureSchema() {
 
 // serverless entry point (Vercel): make sure the schema exists before the
 // first request on a cold start, then hand off to the Express app
+// On Vercel the schema already exists, and running it on every cold start
+// woke the Neon database even for requests that never touch it. Set
+// INIT_SCHEMA=1 in Vercel for one deploy after adding a new table.
+const SKIP_SCHEMA = !!process.env.VERCEL && !process.env.INIT_SCHEMA;
 async function handler(req, res) {
-  await ensureSchema();
+  if (!SKIP_SCHEMA) await ensureSchema();
   return app(req, res);
 }
 
