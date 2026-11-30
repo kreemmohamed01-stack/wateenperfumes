@@ -1033,3 +1033,8 @@ body.product-page .pd__chip--base em{ background:var(--lx-rose) !important; colo
 body.product-page .pd__chip--heart em{ background:#e3cdb9 !important; }
 body.product-page .pd__qty{ border-color:var(--lx-line) !important; }
 body.product-page .pd__live{ background:#f4f6ef !important; }
+body.product-page .pd__buyNow{ border-color:var(--lx-deep) !important; color:var(--lx-deep) !important; background:transparent !important; }
+body.product-page .pd__buyNow .add__label{ color:var(--lx-deep) !important; }
+body.product-page .pd__buyNow:hover{ background:var(--lx-deep) !important; }
+body.product-page .pd__buyNow:hover .add__label{ color:#fff !important; }
+body.product-page .pd__sticky .add, body.product-page .pd__sticky button{ background:var(--lx-deep) !important; border-color:var(--lx-deep) !important; }
