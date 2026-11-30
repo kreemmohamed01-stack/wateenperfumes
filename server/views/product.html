@@ -911,6 +911,7 @@ window.__bootPromise = (function () {
     { src: product.img2 || product.img, label: 'second photo' }
   ];
   if (product.img3) thumbSrcs.push({ src: product.img3, label: 'third photo' });
+  (product.gallery || []).forEach(function (u, i) { thumbSrcs.push({ src: u, label: 'photo ' + (i + 3) }); });
   var thumbsEl = document.getElementById('pdThumbs');
   if (thumbsEl) {
     // named "th" rather than "t" so it doesn't shadow the global translator

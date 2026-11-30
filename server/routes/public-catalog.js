@@ -50,6 +50,7 @@ function toLegacyShape(p, settings) {
     img: p.images[0] ? p.images[0].url : '',
     img2: p.images[1] ? p.images[1].url : (p.images[0] ? p.images[0].url : ''),
     images: p.images.map(i => i.url),
+    gallery: p.images.length > 2 ? p.images.slice(2).map(i => i.url) : undefined,
     desc: p.description, descAr: p.descriptionAr,
     catAr: primaryCat ? primaryCat.name_ar : null,
     notes: p.notes, family: p.family, year: p.year, origin: p.origin,
