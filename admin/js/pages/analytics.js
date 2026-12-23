@@ -1,3 +1,8 @@
+var lastTouch = Date.now();
+['pointerdown', 'pointermove', 'keydown', 'scroll'].forEach(function (e) {
+  window.addEventListener(e, function () { lastTouch = Date.now(); }, { passive: true });
+});
+
 /* ════════════════════════════════════════════════
    ANALYTICS PAGE
    Visitor traffic (real people only — the server drops
@@ -96,8 +101,9 @@ window.PageAnalytics = async function () {
 
   await Promise.all([loadVisitorStats(), loadVisitorChart(30), loadSalesAnalytics()]);
 
-  // refresh the "online now" figure without reloading the whole page
-  analyticsLiveTimer = setInterval(function () { if (document.visibilityState === 'visible') refreshLive(); }, 120000);
+  // refresh the "online now" figure without reloading the whole page; stops after
+  // 10 idle minutes so a forgotten open tab lets the database sleep
+  analyticsLiveTimer = setInterval(function () { if (document.visibilityState === 'visible' && Date.now() - lastTouch < 600000) refreshLive(); }, 120000);
 };
 
 async function loadVisitorStats() {
