@@ -11,6 +11,7 @@
 const fs = require('fs');
 const path = require('path');
 const { loadProductBySlug } = require('./public-catalog');
+const { cdnCache } = require('../lib/cdn');
 
 const SITE = 'https://www.wateenperfumeseg.com';
 const TEMPLATE_PATH = path.join(__dirname, '..', 'views', 'product.html');
@@ -101,7 +102,7 @@ async function productPageHandler(req, res, next) {
     }
     res.status(status).type('html');
     res.set('Cache-Control', 'public, max-age=0, must-revalidate');
-    res.set('Vercel-CDN-Cache-Control', 'max-age=600, stale-while-revalidate=86400');
+    cdnCache(res, { ttl: 86400, fallback: 600 });
     res.send(html);
   } catch (e) { next(e); }
 }

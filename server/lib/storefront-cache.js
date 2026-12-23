@@ -17,9 +17,14 @@
 // database is woken up (Neon bills for every minute it is awake).
 const TTL_MS = 10 * 60 * 1000;
 
+const { canPurge } = require('./cdn');
+
 let entry = null; // { body: string, at: number }
 
 function get() {
+  // each server instance has its own memory: once the CDN holds the answer for hours,
+  // it must be built from the database and never from another instance's old copy
+  if (canPurge()) return null;
   if (!entry) return null;
   if (Date.now() - entry.at >= TTL_MS) { entry = null; return null; }
   return entry.body;

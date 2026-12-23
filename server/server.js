@@ -23,6 +23,7 @@ const overviewRoutes = require('./routes/overview');
 const publicCatalogRoutes = require('./routes/public-catalog');
 const { sitemapHandler, metaFeedHandler } = require('./routes/public-catalog');
 const storefrontCache = require('./lib/storefront-cache');
+const { cdnCache, purgeStore } = require('./lib/cdn');
 const staffRoutes = require('./routes/staff');
 const analyticsRoutes = require('./routes/analytics');
 const metaCapi = require('./lib/meta-capi');
@@ -38,14 +39,11 @@ app.use(cookieParser());
 // Public storefront reads (catalog, bootstrap, categories, brands, settings,
 // sitemap, feed) are identical for every visitor, so let Vercel's edge cache
 // answer them instead of waking this function and the US database on every
-// page view. Each edge copy is fresh for 60s, then served stale while one
-// background request refreshes it — the same ~1 min (≤10 min worst case)
-// staleness the browser cache on /bootstrap already allows. Only Vercel reads
-// this header (it's stripped before reaching the browser), and it only
-// caches successful responses, never errors.
-const EDGE_CACHE = 'max-age=60, stale-while-revalidate=600';
+// page view. The copy is kept for hours and cleared after every dashboard save
+// and every order (lib/cdn.js), so changes show on the next page load. Only
+// Vercel reads these headers, and it only caches successful responses.
 app.get(['/api/public/*splat', '/sitemap.xml', '/api/sitemap.xml', '/meta-catalog.xml', '/api/meta-catalog.xml'],
-  (req, res, next) => { res.set('Vercel-CDN-Cache-Control', EDGE_CACHE); next(); });
+  (req, res, next) => { cdnCache(res, /coupons/.test(req.path) ? { ttl: 600 } : {}); next(); }); // a coupon can expire by itself
 
 app.use('/api/public', publicCatalogRoutes);
 app.use('/api/public/settings', (req, res, next) => settingsRoutes.publicSettings(req, res, next));
@@ -87,11 +85,15 @@ app.get('/api/meta-catalog.xml', metaFeedHandler);
 // on the way out — one place, rather than remembering it in all 19 write
 // handlers. Reads and failed writes leave it alone.
 app.use(['/api/products', '/api/categories', '/api/brands', '/api/inventory',
-         '/api/coupons', '/api/settings', '/api/reviews'], (req, res, next) => {
+         '/api/coupons', '/api/settings', '/api/reviews', '/api/orders'], (req, res, next) => {
   if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') return next();
-  res.on('finish', () => {
-    if (res.statusCode >= 200 && res.statusCode < 400) storefrontCache.invalidate();
-  });
+  const send = res.json.bind(res);
+  res.json = (data) => {
+    if (res.statusCode >= 400) return send(data);
+    storefrontCache.invalidate();
+    purgeStore().then(() => send(data)); // the CDN copy is gone before the dashboard says "saved"
+    return res;
+  };
   next();
 });
 

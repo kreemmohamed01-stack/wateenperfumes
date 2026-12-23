@@ -229,6 +229,16 @@ router.get('/catalog', async (req, res, next) => {
 // serve repeats straight from memory. On Vercel each warm lambda keeps its
 // own copy, which is fine: the TTL bounds how stale anything can get.
 const storefrontCache = require('../lib/storefront-cache');
+const { cdnCache, canPurge } = require('../lib/cdn');
+
+// When a coupon next starts or expires by itself (ms): the CDN copy must not outlive it.
+async function nextCouponChange() {
+  if (!canPurge()) return null;
+  const row = await db.prepare(`SELECT MIN(t) AS at FROM (
+    SELECT starts_at AS t FROM coupons WHERE starts_at > NOW()
+    UNION ALL SELECT expires_at FROM coupons WHERE expires_at > NOW()) x`).get();
+  return row && row.at ? new Date(row.at).getTime() : null;
+}
 
 router.get('/bootstrap', async (req, res, next) => {
   try {
@@ -251,7 +261,7 @@ router.get('/bootstrap', async (req, res, next) => {
     res.set('Access-Control-Allow-Origin', '*');
     res.removeHeader('Vary');
     // let Vercel's CDN answer repeat visitors so the database can stay asleep
-    res.set('Vercel-CDN-Cache-Control', 'max-age=120, stale-while-revalidate=86400');
+    cdnCache(res, { fallback: 120, until: await nextCouponChange() });
 
     const cached = storefrontCache.get();
     if (cached) return res.send(cached);
@@ -284,7 +294,7 @@ router.get('/catalog/:slug', async (req, res, next) => {
   try {
     const product = await loadProductBySlug(req.params.slug);
     if (!product) return res.status(404).json({ error: 'Product not found.' });
-    res.set('Vercel-CDN-Cache-Control', 'max-age=600, stale-while-revalidate=86400');
+    cdnCache(res, { ttl: 86400, fallback: 600 });
     res.json(product);
   } catch (e) { next(e); }
 });

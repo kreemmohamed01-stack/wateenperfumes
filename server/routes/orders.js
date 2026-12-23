@@ -202,6 +202,7 @@ router.createPublicOrder = async (req, res, next) => {
     }).catch(() => {});
 
     try { require("../lib/storefront-cache").invalidate(); } catch (e) {}
+    await require("../lib/cdn").purgeStore();
     res.status(201).json({ orderId, orderNumber });
   } catch (e) { next(e); }
 };

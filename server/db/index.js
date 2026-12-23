@@ -104,6 +104,9 @@ function wrap(executor) {
   };
 }
 
+// Neon closes idle connections when it goes to sleep; that must not crash the server
+pool.on('error', (e) => console.error('idle connection:', e.message));
+
 const db = wrap(pool);
 
 async function withTransaction(fn) {
