@@ -7,7 +7,7 @@
    ════════════════════════════════════════════════ */
 const express = require('express');
 const crypto = require('crypto');
-const { db } = require('../db');
+const { db, withTransaction } = require('../db');
 const { requireAuth } = require('../middleware/auth');
 const { isRealVisitor, deviceType } = require('../lib/bot-filter');
 
@@ -19,8 +19,8 @@ const router = express.Router();
 // correlated across days. Regenerated per process start and per day.
 const SALT_SECRET = process.env.JWT_SECRET || 'wateen-analytics-salt';
 
-function dayStamp() {
-  return new Date().toISOString().slice(0, 10);
+function dayStamp() { // the shop's day, in Cairo
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 }
 
 function clientIp(req) {
@@ -29,39 +29,40 @@ function clientIp(req) {
   return req.ip || req.socket?.remoteAddress || '';
 }
 
-/** Stable per-day pseudonymous id: hash(ip + ua + day + secret). */
-function visitorHash(req) {
-  const raw = clientIp(req) + '|' + (req.headers['user-agent'] || '') + '|' + dayStamp();
+/** Stable per-day pseudonymous id: hash(browser's random id + day + secret). Mobile networks
+    put many people behind one IP, so ip + ua (the fallback) counted them as one visitor. */
+function visitorHash(req, browserId) {
+  const who = /^[\w-]{16,64}$/.test(browserId || '') ? browserId : clientIp(req) + '|' + (req.headers['user-agent'] || '');
+  const raw = who + '|' + dayStamp();
   return crypto.createHmac('sha256', SALT_SECRET).update(raw).digest('hex').slice(0, 32);
 }
 
 /* ---------- write buffer ----------
    Neon bills for every minute the database is awake, and a single
    insert per pageview kept it awake whenever anyone was browsing.
-   Beacons are queued in memory and written in batches (lib/track-queue.js),
-   so the database wakes up rarely. The dashboard flushes the queue before it reads. */
+   Beacons wait in Vercel's Runtime Cache and are written in batches
+   (lib/track-queue.js), so the database wakes up rarely and no visit is lost.
+   The dashboard saves whatever is waiting before it reads. */
 const queue = createQueue(async (batch) => {
-  const ids = [...new Set(batch.map(r => r.visitorId))];
-  const ph = ids.map(() => '?').join(',');
-  const seenRows = await db.prepare(`SELECT DISTINCT visitor_id FROM page_views WHERE visitor_id IN (${ph})`).all(...ids);
-  const seen = new Set(seenRows.map(r => r.visitor_id));
-  const vals = [], args = [];
-  batch.forEach(r => {
-    const isNew = !seen.has(r.visitorId); seen.add(r.visitorId);
-    vals.push('(?, ?, ?, ?, ?, ?, ?, ?)');
-    args.push(r.visitorId, r.sessionId, r.path, r.referrer, r.country, r.device, isNew, r.at);
+  await withTransaction(async (tdb) => {
+    // a batch can be sent twice: the lock makes the second wait, then it skips the rows already there
+    await tdb.prepare('SELECT pg_advisory_xact_lock(724001)').get();
+    await tdb.prepare(`
+      INSERT INTO page_views (visitor_id, session_id, path, referrer, country, device, is_new, created_at)
+      SELECT vid, sid, path, referrer, country, device,
+        row_number() OVER (PARTITION BY vid ORDER BY at) = 1 AND NOT EXISTS (SELECT 1 FROM page_views o WHERE o.visitor_id = t.vid), at
+      FROM (SELECT DISTINCT * FROM jsonb_to_recordset(?::jsonb)
+        AS x(vid text, sid text, path text, referrer text, country text, device text, at timestamptz)) t
+      WHERE NOT EXISTS (SELECT 1 FROM page_views p WHERE p.visitor_id = t.vid AND p.created_at = t.at AND p.path = t.path)
+    `).run(JSON.stringify(batch));
+    await tdb.prepare(`
+      INSERT INTO visitor_presence (visitor_id, path, last_seen)
+      SELECT DISTINCT ON (vid) vid, path, at FROM jsonb_to_recordset(?::jsonb) AS t(vid text, path text, at timestamptz) ORDER BY vid, at DESC
+      ON CONFLICT (visitor_id) DO UPDATE SET path = excluded.path, last_seen = excluded.last_seen
+      WHERE visitor_presence.last_seen < excluded.last_seen
+    `).run(JSON.stringify(batch));
   });
-  await db.prepare(`INSERT INTO page_views (visitor_id, session_id, path, referrer, country, device, is_new, created_at) VALUES ${vals.join(',')}`).run(...args);
-  const last = new Map(); batch.forEach(r => last.set(r.visitorId, r));
-  const pv = [], pa = [];
-  last.forEach(r => { pv.push('(?, ?, ?)'); pa.push(r.visitorId, r.path, r.at); });
-  await db.prepare(`INSERT INTO visitor_presence (visitor_id, path, last_seen) VALUES ${pv.join(',')}
-    ON CONFLICT (visitor_id) DO UPDATE SET path = excluded.path, last_seen = GREATEST(visitor_presence.last_seen, excluded.last_seen)`).run(...pa);
 });
-const flush = () => queue.flush();
-
-// every dashboard analytics read sees the queued views too
-router.use((req, res, next) => { if (req.method === 'GET') flush().then(() => next(), () => next()); else next(); });
 
 /* ---------- public: the tracking beacon ---------- */
 router.post('/collect', async (req, res) => {
@@ -73,7 +74,7 @@ router.post('/collect', async (req, res) => {
     const verdict = isRealVisitor(req, b.signals);
     if (!verdict.ok) return res.status(204).end();
 
-    const visitorId = visitorHash(req);
+    const visitorId = visitorHash(req, b.browserId);
     const sessionId = String(b.sessionId || '').slice(0, 64) || visitorId;
     const path = String(b.path || '/').slice(0, 300);
     const referrer = b.referrer ? String(b.referrer).slice(0, 300) : null;
@@ -81,7 +82,7 @@ router.post('/collect', async (req, res) => {
     const country = req.headers['x-vercel-ip-country'] || null;
 
     // "new" means this hashed visitor hasn't been seen before today
-    await queue.push({ visitorId, sessionId, path, referrer, country, device, at: new Date() });
+    res.setHeader('X-Stats', await queue.push({ vid: visitorId, sid: sessionId, path, referrer, country, device, at: new Date().toISOString() })); // waiting = in the cache, saved = in the database
 
     res.status(204).end();
   } catch (e) {
@@ -91,13 +92,21 @@ router.post('/collect', async (req, res) => {
 
 /* ---------- admin: dashboard aggregates ---------- */
 
+// every read below sees the waiting views too
+router.use(requireAuth, async (req, res, next) => {
+  try { await queue.drain(); } catch (e) { console.error('waiting visits not saved:', e.message); }
+  next();
+});
+// the start of the Cairo day n days ago (0 = today)
+const cairoDay = (n) => `(date_trunc('day', NOW() AT TIME ZONE 'Africa/Cairo') - INTERVAL '${n} days') AT TIME ZONE 'Africa/Cairo'`;
+
 // headline counters for the analytics page
-router.get('/summary', requireAuth, async (req, res, next) => {
+router.get('/summary', async (req, res, next) => {
   try {
     const windows = {
-      today: "created_at >= date_trunc('day', NOW())",
-      week:  "created_at >= NOW() - INTERVAL '7 days'",
-      month: "created_at >= NOW() - INTERVAL '30 days'"
+      today: `created_at >= ${cairoDay(0)}`,
+      week:  `created_at >= ${cairoDay(6)}`,
+      month: `created_at >= ${cairoDay(29)}`
     };
 
     const out = {};
@@ -138,15 +147,15 @@ router.get('/summary', requireAuth, async (req, res, next) => {
 });
 
 // visitors per day, for the chart
-router.get('/series', requireAuth, async (req, res, next) => {
+router.get('/series', async (req, res, next) => {
   try {
     const days = Math.min(Math.max(Number(req.query.days) || 30, 1), 365);
     const rows = await db.prepare(`
-      SELECT created_at::date AS day,
+      SELECT to_char(created_at AT TIME ZONE 'Africa/Cairo', 'YYYY-MM-DD') AS day,
              COUNT(DISTINCT visitor_id) visitors,
              COUNT(*) views
       FROM page_views
-      WHERE created_at >= NOW() - INTERVAL '${days} days'
+      WHERE created_at >= ${cairoDay(days - 1)}
       GROUP BY day ORDER BY day
     `).all();
     res.json(rows.map(r => ({ day: r.day, visitors: Number(r.visitors), views: Number(r.views) })));
@@ -154,12 +163,12 @@ router.get('/series', requireAuth, async (req, res, next) => {
 });
 
 // which pages people actually look at
-router.get('/top-pages', requireAuth, async (req, res, next) => {
+router.get('/top-pages', async (req, res, next) => {
   try {
     const rows = await db.prepare(`
       SELECT path, COUNT(*) views, COUNT(DISTINCT visitor_id) visitors
       FROM page_views
-      WHERE created_at >= NOW() - INTERVAL '30 days'
+      WHERE created_at >= ${cairoDay(29)}
       GROUP BY path ORDER BY views DESC LIMIT 12
     `).all();
     res.json(rows.map(r => ({ path: r.path, views: Number(r.views), visitors: Number(r.visitors) })));
@@ -167,17 +176,17 @@ router.get('/top-pages', requireAuth, async (req, res, next) => {
 });
 
 // device split + where traffic comes from
-router.get('/breakdown', requireAuth, async (req, res, next) => {
+router.get('/breakdown', async (req, res, next) => {
   try {
     const devices = await db.prepare(`
       SELECT device, COUNT(DISTINCT visitor_id) visitors
-      FROM page_views WHERE created_at >= NOW() - INTERVAL '30 days'
+      FROM page_views WHERE created_at >= ${cairoDay(29)}
       GROUP BY device ORDER BY visitors DESC
     `).all();
 
     const referrers = await db.prepare(`
       SELECT COALESCE(NULLIF(referrer, ''), 'Direct') source, COUNT(DISTINCT visitor_id) visitors
-      FROM page_views WHERE created_at >= NOW() - INTERVAL '30 days'
+      FROM page_views WHERE created_at >= ${cairoDay(29)}
       GROUP BY source ORDER BY visitors DESC LIMIT 10
     `).all();
 
@@ -189,7 +198,7 @@ router.get('/breakdown', requireAuth, async (req, res, next) => {
 });
 
 // who's on the site right now, and what they're looking at
-router.get('/live', requireAuth, async (req, res, next) => {
+router.get('/live', async (req, res, next) => {
   try {
     const rows = await db.prepare(`
       SELECT path, COUNT(*) n FROM visitor_presence

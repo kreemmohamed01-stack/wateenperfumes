@@ -194,6 +194,7 @@ async function route() {
 async function initApp() {
   try {
     CURRENT_USER = await api.get('/auth/me');
+    try { localStorage.setItem('wateen_owner', '1'); } catch (e) {} // track.js leaves this browser out of the visitor figures
   } catch (e) {
     window.location.href = '/admin/login.html';
     return;

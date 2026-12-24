@@ -12,6 +12,23 @@
   // Respect the browser's do-not-track preference.
   if (navigator.doNotTrack === '1' || window.doNotTrack === '1') return;
 
+  // Only real shoppers are counted: not a browser signed in to the dashboard, nor an automated one.
+  try { if (navigator.webdriver || localStorage.getItem('wateen_owner') === '1') return; } catch (e) {}
+
+  // A random number kept in this browser, so people sharing one mobile-network
+  // address are counted separately. The server mixes it with the date before saving.
+  function browserId() {
+    try {
+      var id = localStorage.getItem('wateen_vid');
+      if (!id) {
+        id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID()
+          : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12) + Math.random().toString(36).slice(2, 8);
+        localStorage.setItem('wateen_vid', id);
+      }
+      return id;
+    } catch (e) { return ''; }
+  }
+
   var SESSION_KEY = 'wateen_session_id';
   // every 2 min — well inside the dashboard's 5-minute "online now" window,
   // at half the serverless calls of a 1-minute beat
@@ -61,6 +78,7 @@
       path: location.pathname + location.search,
       referrer: isHeartbeat ? '' : externalReferrer(),
       sessionId: sessionId(),
+      browserId: browserId(),
       signals: signals(),
       heartbeat: !!isHeartbeat
     };

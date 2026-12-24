@@ -15,20 +15,17 @@ async function revenueBetween(fromIso, toIso) {
   return { revenue: Number(row.revenue), orders: Number(row.orders) };
 }
 
-function isoDaysAgo(n) {
-  const d = new Date();
-  d.setDate(d.getDate() - n);
-  return d.toISOString().slice(0, 19).replace('T', ' ');
-}
-
 router.get('/kpis', requireAuth, async (req, res, next) => {
   try {
-    const now = new Date().toISOString().slice(0, 19).replace('T', ' ');
-    const todayStart = new Date().toISOString().slice(0, 10) + ' 00:00:00';
-    const yesterdayStart = isoDaysAgo(1).slice(0, 10) + ' 00:00:00';
+    // the shop's own days (Cairo); yesterday up to the same hour, so the change is a fair one
+    const t = await db.prepare(`
+      SELECT NOW() AS now, date_trunc('day', NOW() AT TIME ZONE 'Africa/Cairo') AT TIME ZONE 'Africa/Cairo' AS today,
+        (date_trunc('day', NOW() AT TIME ZONE 'Africa/Cairo') - INTERVAL '1 day') AT TIME ZONE 'Africa/Cairo' AS yesterday,
+        NOW() - INTERVAL '1 day' AS yesterday_now
+    `).get();
 
-    const today = await revenueBetween(todayStart, now);
-    const yesterday = await revenueBetween(yesterdayStart, todayStart);
+    const today = await revenueBetween(t.today, t.now);
+    const yesterday = await revenueBetween(t.yesterday, t.yesterday_now);
 
     const totalRevenue = Number((await db.prepare(`
       SELECT COALESCE(SUM(total),0) r FROM orders WHERE status NOT IN ('cancelled','returned','refunded')
@@ -44,7 +41,9 @@ router.get('/kpis', requireAuth, async (req, res, next) => {
       WHERE (v.stock - v.reserved) <= p.low_stock_threshold
     `).get()).c);
 
-    const avgOrderValue = totalOrders > 0 ? totalRevenue / totalOrders : 0;
+    // cancelled and returned orders bring in no money, so they stay out of the average
+    const paidOrders = Number((await db.prepare(`SELECT COUNT(*) c FROM orders WHERE status NOT IN ('cancelled','returned','refunded')`).get()).c);
+    const avgOrderValue = paidOrders > 0 ? totalRevenue / paidOrders : 0;
     const pctChange = (curr, prev) => prev === 0 ? (curr > 0 ? 100 : 0) : ((curr - prev) / prev) * 100;
 
     res.json({
@@ -67,9 +66,9 @@ router.get('/revenue-series', requireAuth, async (req, res, next) => {
     const days = daysMap[range] || 30;
 
     const rows = await db.prepare(`
-      SELECT created_at::date as day, COALESCE(SUM(total),0) revenue, COUNT(*) orders
+      SELECT to_char(created_at AT TIME ZONE 'Africa/Cairo', 'YYYY-MM-DD') AS day, COALESCE(SUM(total),0) revenue, COUNT(*) orders
       FROM orders
-      WHERE created_at >= NOW() - INTERVAL '${days} days' AND status NOT IN ('cancelled','returned','refunded')
+      WHERE created_at >= (date_trunc('day', NOW() AT TIME ZONE 'Africa/Cairo') - INTERVAL '${days - 1} days') AT TIME ZONE 'Africa/Cairo' AND status NOT IN ('cancelled','returned','refunded')
       GROUP BY day ORDER BY day
     `).all();
 
@@ -80,7 +79,7 @@ router.get('/revenue-series', requireAuth, async (req, res, next) => {
 router.get('/top-products', requireAuth, async (req, res, next) => {
   try {
     const rows = await db.prepare(`
-      SELECT p.id, p.name, COALESCE(SUM(oi.qty),0) "unitsSold", COALESCE(SUM(oi.qty * oi.unit_price),0) revenue,
+      SELECT p.id, p.name, COALESCE(SUM(oi.qty) FILTER (WHERE o.id IS NOT NULL),0) "unitsSold", COALESCE(SUM(oi.qty * oi.unit_price) FILTER (WHERE o.id IS NOT NULL),0) revenue,
         (SELECT url FROM product_images WHERE product_id = p.id ORDER BY is_main DESC LIMIT 1) image
       FROM products p LEFT JOIN order_items oi ON oi.product_id = p.id
       LEFT JOIN orders o ON o.id = oi.order_id AND o.status NOT IN ('cancelled','returned','refunded')
